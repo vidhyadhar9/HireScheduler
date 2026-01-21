@@ -1,7 +1,7 @@
 const express = require('express');
-// const mongoose = require('mongoose');
+
+const User = require('../models/user');
 const userRouter = express.Router();
-const port = 3000;
 
 userRouter.use(express.json());
 
@@ -10,7 +10,51 @@ userRouter.use(express.json());
 
 //create user 
 //get all users
-//get user by id
+
+userRouter.post('/create', async(req, res) => {
+    const {name ,email,role}=req.body;
+    if(!name || !email || !role){   
+        return res.status(400).send('Name, email and role are required');
+    }
+    try{
+        const exists = await User.findOne({email});
+        if(exists){
+            return res.status(409).send('User with this email already exists');
+        }
+        const user = new User({ ...req.body });
+        const result = await user.save();
+        console.log(result);
+        res.status(201).send('User created');
+    }catch(err){
+        return res.status(400).send({error:err.message});
+    }
+}
+);
+
+
+userRouter.get('/all', async(req, res) => { 
+    const { role, email } = req.query;
+
+    const query = {};
+
+    if (role) {
+    query.role = role; 
+    }
+    if (email) {
+    query.email = {
+        $regex: email,
+        $options: "i" 
+    };
+    }
+try{
+        const users = await User.find(query);
+        res.status(200).send(users);
+    }catch(err){
+        return res.status(400).send({error:err.message});
+    }
+});
+
+
 
 
 module.exports = userRouter;
