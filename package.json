@@ -1,0 +1,23 @@
+{
+  "name": "hirescheduler",
+  "version": "1.0.0",
+  "description": "\"intrview slots scheduler\"",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vidhyadhar9/HireScheduler.git"
+  },
+  "author": "vidhyadhar",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/vidhyadhar9/HireScheduler/issues"
+  },
+  "homepage": "https://github.com/vidhyadhar9/HireScheduler#readme",
+  "dependencies": {
+    "express": "^5.2.1",
+    "mongoose": "^9.1.5"
+  }
+}
