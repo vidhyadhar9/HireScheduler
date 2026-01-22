@@ -30,13 +30,7 @@ const slotSchema = new mongoose.Schema(
   }
 );
 
-// Validate startTime < endTime
-slotSchema.pre("validate", function (next) {
-  if (this.startTime >= this.endTime) {
-    return next(new Error("startTime must be before endTime"));
-  }
-  next();
-});
+
 
 // Index to efficiently detect overlapping slots per admin
 slotSchema.index({ createdBy: 1, startTime: 1, endTime: 1 });
