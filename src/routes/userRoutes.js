@@ -54,7 +54,14 @@ try{
     }
 });
 
-
+userRouter.post('/login',async(req,res)=>{
+    const {email}=req.body;
+    if(!email)return res.status(400).send("email is required");
+    const user = await User.findOne({email});
+    if(!user)return res.status(400).send("No user with this email existed");
+    console.log(user);
+    return res.status(200).send(user._id);
+})
 
 
 
