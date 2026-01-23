@@ -10,9 +10,10 @@ slotRouter.use(express.json());
 //get slots
 slotRouter.get('/all', async(req, res) => {
     const {from,to,availableSlots} = req.query;
-
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const limit = req.query.limit ? parseInt(req.query.limit) : 10;
+    const offset = (page - 1) * limit;
     const query = {};
-
     if (from && to) {
         query.startTime = { $gte: new Date(from) };
         query.endTime = { $lte: new Date(to) };
@@ -21,7 +22,7 @@ slotRouter.get('/all', async(req, res) => {
     //if availble slots true we have to find slots which are not fully booked
     
     try{
-        const slots =  await Slot.find(query);
+        const slots = await Slot.find(query).skip(offset).limit(limit);
         let filteredSlots = [];
         if(availableSlots === 'true'){
             for(const slot of slots){
@@ -63,9 +64,6 @@ try{
         if(!startTime || !endTime || !capacity ){
             return res.status(400).send('startTime, endTime, capacity  are required');
         }
-
-
-        
         //should not overlap with the slots created by the same admin
         const slotExisted = await Slot.findOne({createdBy: mongoId,        // same admin
                                                 startTime: { $lt: endTime },
@@ -92,6 +90,7 @@ try{
 slotRouter.get('/:id', async(req, res) => {
     const slotId = req.params.id;
     try{
+        if(!slotId)return res.status(400).send("slotId is required");
         const slot = await Slot.findById(slotId);
         if(!slot){
             return res.status(404).send('Slot not found');
