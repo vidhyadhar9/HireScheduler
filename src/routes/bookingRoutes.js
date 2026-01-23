@@ -29,6 +29,10 @@ bookingRouter.post('/',async(req,res)=>{
         if(!slot){
             return res.status(404).send('Slot not found');
         }
+        const isAlreadyBooked = await Booking.findOne({slotId: slotId, candidateId: mongoId, status: 'BOOKED'});
+        if(isAlreadyBooked){
+            return res.status(409).send('You have already booked this slot');
+        }
         //check whether the slots is fully booked
         const bookedCount = await Booking.countDocuments({slotId: slotId, status: 'BOOKED'});
         if(bookedCount >= slot.capacity){
@@ -69,7 +73,7 @@ bookingRouter.get('/my',async(req,res)=>{
         if(user.role !== 'CANDIDATE'){
             return res.status(403).send('Only candidates can view their bookings');
         }
-        const bookings = await Booking.find({candidateId: mongoId,query}).populate('slotId');
+        const bookings = await Booking.find({candidateId: mongoId}).populate('slotId');
         return res.status(200).send(bookings);
     }catch(err){
         return res.status(400).send({error:err.message})

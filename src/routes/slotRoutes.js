@@ -1,6 +1,7 @@
 const express = require('express');
 const Slot = require('../models/slot');
 const User = require('../models/user');
+const Booking = require('../models/booking');
 const slotRouter = express.Router();
 
 slotRouter.use(express.json());
@@ -18,13 +19,21 @@ slotRouter.get('/all', async(req, res) => {
     }
     
     //if availble slots true we have to find slots which are not fully booked
-    if(availableSlots === 'true'){
-        // This requires booking model to check booked slots
-        // For now, we will skip implementation
-    }
+    
     try{
         const slots =  await Slot.find(query);
-        res.status(200).send(slots);
+        let filteredSlots = [];
+        if(availableSlots === 'true'){
+            for(const slot of slots){
+                const bookedCount = await Booking.countDocuments({slotId: slot._id, status: 'BOOKED'});
+                if(bookedCount < slot.capacity){
+                    filteredSlots.push(slot);
+                }
+            }
+            return res.status(200).send(filteredSlots);
+        }
+
+       return res.status(200).send(slots);
     }catch(err){
         return res.status(400).send({error:err.message});
     }
