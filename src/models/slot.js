@@ -23,6 +23,10 @@ const slotSchema = new mongoose.Schema(
     tags: {
       type: [String],
       default: []
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false
     }
   },
   {

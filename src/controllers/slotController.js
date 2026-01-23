@@ -8,7 +8,7 @@ slotRouter.use(express.json());
 
 
 //get slots
-slotRouter.get('/all', async(req, res) => {
+const getAllSlots = async(req, res) => {
     const {from,to,availableSlots} = req.query;
     const page = req.query.page ? parseInt(req.query.page) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit) : 10;
@@ -18,7 +18,9 @@ slotRouter.get('/all', async(req, res) => {
         query.startTime = { $gte: new Date(from) };
         query.endTime = { $lte: new Date(to) };
     }
-    
+    if(req.role !== 'ADMIN' && req.role !== 'CANDIDATE'){
+        return res.status(403).send('Only admins and candidates can view slots');
+    }
     //if availble slots true we have to find slots which are not fully booked
     
     try{
@@ -38,26 +40,17 @@ slotRouter.get('/all', async(req, res) => {
     }catch(err){
         return res.status(400).send({error:err.message});
     }
-});
+};
 
 
 
 //create slots
-slotRouter.post('/create', async(req, res) => {
+const createSlot = async(req,res) => {
     const {startTime, endTime, capacity, tags} = req.body;
 
-    const mongoId = req.headers['x-user-id'];
 try{
         if(startTime>endTime)return res.status(400).send('startTime must be before endTime');
-        if(!mongoId){
-            return res.status(401).send('User ID header is required');
-        }
-        const user = await User.findById(mongoId);
-        if(!user){
-            return res.status(401).send('Invalid User ID');
-        }
-        console.log('User ', user);
-        req.role = user.role;
+       
         if(req.role!=='ADMIN'){
             return res.status(403).send('Only admins can create slots');
         }
@@ -65,7 +58,7 @@ try{
             return res.status(400).send('startTime, endTime, capacity  are required');
         }
         //should not overlap with the slots created by the same admin
-        const slotExisted = await Slot.findOne({createdBy: mongoId,        // same admin
+        const slotExisted = await Slot.findOne({createdBy: req.userId,        // same admin
                                                 startTime: { $lt: endTime },
                                                 endTime: { $gt: startTime }
                                                 });
@@ -73,7 +66,7 @@ try{
         if(slotExisted){
             return res.status(409).send("overlapping of time slots");
         }
-        req.createdBy = mongoId;
+        req.createdBy = req.userId;
         const slot = new Slot({ ...req.body });
         const result = await slot.save();
         console.log(result);
@@ -82,14 +75,16 @@ try{
         console.log(err)
         return res.status(400).send({error:err.message});
     }
-}
-);
+};
 
 
 
-slotRouter.get('/:id', async(req, res) => {
+const getSlotByID = async(req, res) => {
     const slotId = req.params.id;
     try{
+        if(req.role !== 'ADMIN'&& req.role !== 'CANDIDATE'){
+                 return res.status(403).send('Only admins and candidates can view slots');
+        }
         if(!slotId)return res.status(400).send("slotId is required");
         const slot = await Slot.findById(slotId);
         if(!slot){
@@ -99,21 +94,14 @@ slotRouter.get('/:id', async(req, res) => {
     }catch(err){
         return res.status(400).send({error:err.message});
     }
-});
+};
 
-slotRouter.patch('/:id',async(req,res)=>{
+const updateSlotByID = async(req,res)=>{
     const slotId = req.params.id;
     const {startTime, endTime, capacity, tags} = req.body;
-    const mongoId = req.headers['x-user-id'];
+    
     try{
-        if(!mongoId){
-            return res.status(401).send('User ID header is required');
-        }
-        const user = await User.findById(mongoId);
-        if(!user){
-            return res.status(401).send('Invalid User ID');
-        }
-        req.role = user.role;   
+        
         if(req.role!=='ADMIN'){
             return res.status(403).send('Only admins can update slots');
         }
@@ -136,40 +124,49 @@ slotRouter.patch('/:id',async(req,res)=>{
             }
 
         }
+
+        await Slot.updateOne({
+
+        })
         } catch(err){
             return res.status(400).send({error:err.message})
         }
 
-});
+};
 
 //check delete api it should delete all other booking too;
-slotRouter.delete('/:id',async(req,res)=>{
+const deleteSlotByID = async(req,res)=>{
     const slotId = req.params.id;
-    const mongoId = req.headers['x-user-id'];
     try{
-        if(!mongoId){
-            return res.status(401).send('User ID header is required');
-        }
-        const user = await User.findById(mongoId);
-        if(!user){
-            return res.status(401).send('Invalid User ID');
-        }
-        req.role = user.role;
+       
         if(req.role!=='ADMIN'){
             return res.status(403).send('Only admins can delete slots');
         }
+        console.log(slotId)
+        const slot = await Slot.findOne({_id:slotId,isDeleted:false});
 
-        const slot = await Slot.findById(slotId);
         if(!slot){
-            return res.status(404).send('Slot not found');
+            return res.status(404).send('Slot not found or slot is Deleted');
         }
-        await Slot.deleteOne({_id: slotId});
+
+        if(req.userId.toString() !== slot.createdBy.toString()){
+            return res.status(403).send('You can only delete your own slots');
+        }
+        await Slot.updateOne({_id:slotId},{isDeleted:true});
+        await Booking.updateMany({slotId:slotId,status:'BOOKED'},{status:'CANCELLED'});
         res.status(200).send('Slot deleted');
     }catch(err){
         return res.status(400).send({error:err.message});
     }
-});
+};
 
 
 
-module.exports = slotRouter;
+module.exports = {
+    deleteSlotByID,
+    updateSlotByID,
+    getSlotByID,
+    createSlot,
+    getAllSlots
+
+};

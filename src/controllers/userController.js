@@ -11,7 +11,7 @@ userRouter.use(express.json());
 //create user 
 //get all users
 
-userRouter.post('/create', async(req, res) => {
+const createUser = async(req, res) => {
     const {name ,email,role}=req.body;
     if(!name || !email || !role){   
         return res.status(400).send('Name, email and role are required');
@@ -28,11 +28,10 @@ userRouter.post('/create', async(req, res) => {
     }catch(err){
         return res.status(400).send({error:err.message});
     }
-}
-);
+};
 
 
-userRouter.get('/all', async(req, res) => { 
+const getAllUsers= async(req, res) => { 
     const { role, email } = req.query;
 
     const query = {};
@@ -52,18 +51,22 @@ try{
     }catch(err){
         return res.status(400).send({error:err.message});
     }
-});
+};
 
-userRouter.post('/login',async(req,res)=>{
+const loginUser = async(req,res)=>{
     const {email}=req.body;
     if(!email)return res.status(400).send("email is required");
     const user = await User.findOne({email});
     if(!user)return res.status(400).send("No user with this email existed");
     console.log(user);
     return res.status(200).send(user._id);
-})
+};
 
 
 
 
-module.exports = userRouter;
+module.exports = {
+    createUser,
+    getAllUsers,
+    loginUser
+};
