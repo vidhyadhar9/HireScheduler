@@ -43,22 +43,21 @@ const createBooking = async(req,res)=>{
 };
 
 const getMyBookings = async(req,res)=>{
-    const mongoId = req.headers['x-user-id'];
     const {status,startTime,endTime} = req.query;
     const query={};
     if(status){
         query.status = status;
     }
-    // if(startTime && endTime){
-    //     query['startTime'] = { $gte: new Date(startTime) };
-    //     query['endTime'] = { $lte: new Date(endTime) };
-    // }
+    if(startTime && endTime){
+        query['startTime'] = { $gte: new Date(startTime) };
+        query['endTime'] = { $lte: new Date(endTime) };
+    }
     try{
         
         if(req.role !== 'CANDIDATE'){
             return res.status(403).send('Only candidates can view their bookings');
         }
-        const bookings = await Booking.find({candidateId: req.userId}).populate('slotId');
+        const bookings = await Booking.find({candidateId: req.userId,...query}).populate('slotId');
         return res.status(200).send(bookings);
     }catch(err){
         return res.status(400).send({error:err.message})

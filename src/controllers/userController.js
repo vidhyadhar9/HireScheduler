@@ -34,6 +34,8 @@ const createUser = async(req, res) => {
 const getAllUsers= async(req, res) => { 
     const { role, email } = req.query;
 
+    if(req.role!=="ADMIN" && req.role!=="CANDIDATE")
+        return res.status(400).send("role is not defined");
     const query = {};
 
     if (role) {
@@ -59,7 +61,7 @@ const loginUser = async(req,res)=>{
     const user = await User.findOne({email});
     if(!user)return res.status(400).send("No user with this email existed");
     console.log(user);
-    return res.status(200).send(user._id);
+    return res.status(200).send({"user_id":user._id});
 };
 
 

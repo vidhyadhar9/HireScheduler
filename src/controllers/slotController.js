@@ -29,7 +29,7 @@ const getAllSlots = async(req, res) => {
         if(availableSlots === 'true'){
             for(const slot of slots){
                 const bookedCount = await Booking.countDocuments({slotId: slot._id, status: 'BOOKED'});
-                if(bookedCount < slot.capacity){
+                if(bookedCount < slot.capacity && (!slot.isDeleted)){
                     filteredSlots.push(slot);
                 }
             }
@@ -52,7 +52,7 @@ try{
         if(startTime>endTime)return res.status(400).send('startTime must be before endTime');
        
         if(req.role!=='ADMIN'){
-            return res.status(403).send('Only admins can create slots');
+            return res.status(401).send('Only admins can create slots');
         }
         if(!startTime || !endTime || !capacity ){
             return res.status(400).send('startTime, endTime, capacity  are required');
@@ -100,10 +100,11 @@ const updateSlotByID = async(req,res)=>{
     const slotId = req.params.id;
     const {startTime, endTime, capacity, tags} = req.body;
     
+    
     try{
         
         if(req.role!=='ADMIN'){
-            return res.status(403).send('Only admins can update slots');
+            return res.status(401).send('Only admins can update slots');
         }
 
         const slot = await Slot.findById(slotId);
@@ -113,7 +114,8 @@ const updateSlotByID = async(req,res)=>{
 
         //should not overlap with the slots created by the same admin
         if(startTime && endTime){
-            const slotExisted = await Slot.findOne({createdBy: mongoId,        // same admin
+            if(startTime>endTime)return res.status(409).send("startTime has to be less than endTime");
+            const slotExisted = await Slot.findOne({createdBy: req.userId,        // same admin
                                                     _id: { $ne: slotId },      // exclude current slot
                                                     startTime: { $lt: endTime },
                                                     endTime: { $gt: startTime }
@@ -124,10 +126,22 @@ const updateSlotByID = async(req,res)=>{
             }
 
         }
+        if(capacity===0)return res.status(400).send({message :"capacity cannot be zero"});
+        const bookingsCount = await Booking.countDocuments({slotId:slotId,status:"BOOKED"});
+        if(capacity===undefined)capacity=slot.capacity;
+        if(capacity<bookingsCount)return res.status(409).send({message :"Bookings count is greater than updating capacity",payload :{"bookingscount":bookingsCount}});
 
-        await Slot.updateOne({
-
+        const updatedSlot =await Slot.updateOne({
+            _id: slotId
+        },{
+            $set: {
+                startTime: startTime || slot.startTime,
+                endTime: endTime || slot.endTime,
+                capacity: capacity || slot.capacity,
+                tags: tags || slot.tags
+            }
         })
+        return res.status(200).send({message :"slotUpdated successfully ",payload :updatedSlot})
         } catch(err){
             return res.status(400).send({error:err.message})
         }
@@ -140,7 +154,7 @@ const deleteSlotByID = async(req,res)=>{
     try{
        
         if(req.role!=='ADMIN'){
-            return res.status(403).send('Only admins can delete slots');
+            return res.status(401).send('Only admins can delete slots');
         }
         console.log(slotId)
         const slot = await Slot.findOne({_id:slotId,isDeleted:false});

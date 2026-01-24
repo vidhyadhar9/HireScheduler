@@ -4,8 +4,9 @@ require('dotenv').config();
 const user = require('./routers/userRouters');
 const slot = require('./routers/slotRouters');
 const bookings = require('./routers/bookingRouters');
+const connectDB = require('./config/db');
 
-
+connectDB();
 
 
 const app = express();
@@ -16,12 +17,7 @@ app.use('/users', user);
 app.use('/slots',slot );
 app.use('/bookings', bookings);
 
-mongoose.connect(process.env.MONGODB_URL
-).then(() => {
-  console.log('Connected to MongoDB');
-}).catch((error) => {
-  console.error('Error connecting to MongoDB:', error);
-});
+
 
 
 const port = process.env.PORT;
