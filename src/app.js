@@ -5,11 +5,14 @@ const user = require('./routers/userRouters');
 const slot = require('./routers/slotRouters');
 const bookings = require('./routers/bookingRouters');
 const connectDB = require('./config/db');
+const swaggerUi = require("swagger-ui-express");
+const YAML = require("yamljs");
 
 connectDB();
 
-
 const app = express();
+const swaggerDocument = YAML.load("./src/swagger.yaml");
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument))
 
 app.use(express.json());
 

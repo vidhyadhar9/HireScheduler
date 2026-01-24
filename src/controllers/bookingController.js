@@ -95,4 +95,5 @@ module.exports = {
     createBooking,
     cancelBooking,
     getMyBookings
+
 };
