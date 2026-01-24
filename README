@@ -1,0 +1,65 @@
+1. Repository Setup
+
+Clone the repository from the version control system.
+
+Open the project in your preferred code editor (VS Code recommended).
+
+Ensure the project structure remains unchanged to avoid path issues.
+
+2. Environment Configuration
+
+Use a .env file to manage environment-specific values.
+
+Typical environment variables include:
+
+Server port
+
+MongoDB connection string
+
+Environment mode (development / production)
+
+Never commit .env files to version control.
+
+3. Dependency Installation
+
+Install all required Node.js dependencies using the project’s package manager.
+
+Verify installation by checking that the node_modules directory is created.
+
+Ensure Node.js and npm versions are compatible with the project.
+
+4. Database Setup
+
+MongoDB is used as the primary database.
+
+Ensure MongoDB is running locally or accessible via a cloud provider.
+
+Collections are created automatically when the server starts and APIs are used.
+
+5. Running the Application
+
+Start the server in development mode.
+
+On successful startup:
+
+Server listens on the configured port
+
+Database connection is established
+
+Swagger documentation becomes available
+
+6. API Documentation (Swagger)
+
+Swagger UI is exposed at /docs.
+
+It provides:
+
+Complete list of APIs
+
+Request body and query parameters
+
+Header requirements
+
+Example responses and error cases
+
+APIs can be tested directly from the Swagger UI without external tools.
